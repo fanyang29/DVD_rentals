@@ -108,3 +108,85 @@ FROM film AS f
     INNER JOIN inventory AS i ON f.film_id = i.film_id
     INNER JOIN rental AS r ON i.inventory_id = r.inventory_id
 ORDER BY f.title;
+
+
+
+-- NOW() , Current_Timestamp, and Current_Date
+-- The NOW() function returns the current date and time as a timestamp with time zone. The CURRENT_TIMESTAMP function is equivalent to NOW(). The CURRENT_DATE function returns the current date without the time component.
+
+-- Select the current timestamp
+SELECT now();
+-- Select the current date
+SELECT current_date;
+--Select the current timestamp without a timezone
+SELECT CAST( NOW() AS timestamp );
+
+-- Select the current date using current_date and CAST the result of the NOW() function to a date.
+SELECT 
+	-- Select the current date
+	current_date,
+    -- CAST the result of the NOW() function to a date
+    CAST( NOW() AS date )
+
+
+-- Manipulating the current date and time
+--Select the current timestamp without timezone
+SELECT CURRENT_TIMESTAMP::timestamp AS right_now
+INTERVAL '5 day' + CURRENT_TIMESTAMP AS five_days_from_now; --select a timestamp five days from now 
+
+-- let's use a second-level precision with no fractional digits for both the right_now and five_days_from_now fields.
+SELECT
+	CURRENT_TIMESTAMP(0)::timestamp AS right_now,
+    interval '5 days' + CURRENT_TIMESTAMP(0) AS five_days_from_now;
+
+
+-- Now suppose you want to produce a predictive model that will help forecast DVD rental activity by day of the week. You could use the EXTRACT() function with the dow field identifier in our query to create a new field called dayofweek as a sub-field of the rental_date column from the rental table.
+-- You can COUNT() the number of records in the rental table for a given date range and aggregate by the newly created dayofweek column.
+-- Extract day of week from rental_date
+SELECT 
+  EXTRACT(dow FROM rental_date) AS dayofweek, 
+  -- Count the number of rentals
+  COUNT(*) as rentals 
+FROM rental 
+GROUP BY 1;
+
+
+--Using DATE_TRUNC
+-- The DATE_TRUNC() function truncates a timestamp or interval to a specified precision. For example, you can truncate a timestamp to the nearest day, week, month, or year. In this case, we will truncate the rental_date to the nearest day and count the number of rentals for each day.
+-- Can be DATE_TRUNC('day'/ 'month' /'year', timestamp)
+SELECT 
+  DATE_TRUNC('day', rental_date) AS rental_day,
+  -- Count total number of rentals 
+  COUNT(*) AS rentals 
+FROM rental
+GROUP BY 1;
+
+
+--extract a list of customers and their rental history over 90 days. 
+-- You will be using the EXTRACT(), DATE_TRUNC(), and AGE() functions that you learned about during this chapter 
+-- along with some general SQL skills from the prerequisites to extract a data set that could be used to determine what day of the week customers are most likely to rent a DVD and the likelihood that they will return the DVD late.
+SELECT 
+  c.first_name || ' ' || c.last_name AS customer_name,
+  f.title,
+  r.rental_date,
+  -- Extract the day of week date part from the rental_date
+  EXTRACT(dow FROM r.rental_date) AS dayofweek,
+  AGE(r.return_date, r.rental_date) AS rental_days,
+  -- Use DATE_TRUNC to get days from the AGE function, which will be TRUE if the rental_days is greater than the rental_duration otherwise, it will be FALSE
+  CASE WHEN DATE_TRUNC('day', AGE(r.return_date, r.rental_date)) > 
+  -- Calculate number of d
+    f.rental_duration * INTERVAL '1' day 
+  THEN TRUE 
+  ELSE FALSE END AS past_due 
+FROM 
+  film AS f 
+  INNER JOIN inventory AS i 
+  	ON f.film_id = i.film_id 
+  INNER JOIN rental AS r 
+  	ON i.inventory_id = r.inventory_id 
+  INNER JOIN customer AS c 
+  	ON c.customer_id = r.customer_id 
+WHERE 
+  -- Use an INTERVAL for the upper bound of the rental_date 
+  r.rental_date BETWEEN CAST('2005-05-01' AS DATE) 
+  AND CAST('2005-05-01' AS DATE) + INTERVAL '90 day';
