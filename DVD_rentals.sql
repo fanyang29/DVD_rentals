@@ -319,3 +319,94 @@ FROM
   	ON f.film_id = fc.film_id 
   INNER JOIN category AS c 
   	ON fc.category_id = c.category_id;
+
+
+-- Full-text search
+-- The full-text search feature in PostgreSQL allows you to search for text within a column or
+
+-- LIKE using _ or % as wildcards
+
+--Select all columns for all records that begin with the word GOLD.
+-- Select all columns
+SELECT *
+FROM film
+-- Select only records that begin with the word 'GOLD'
+WHERE title LIKE 'GOLD%';
+
+-- Now select all records that end with the word GOLD.
+SELECT *
+FROM film
+-- Select only records that end with the word 'GOLD'
+WHERE title LIKE '%GOLD';
+
+-- Now select all records that contain the word GOLD.
+SELECT *
+FROM film
+-- Select only records that contain the word 'GOLD'
+WHERE title LIKE '%GOLD%';
+
+
+-- tsvector and tsquery
+-- The tsvector data type is used to store a document in a form optimized for text
+-- Select the film description as a tsvector
+SELECT to_tsvector(description)
+FROM film;
+
+
+
+-- The tsquery data type is used to store a text search query in a form optimized for searching.
+-- Select the film description as a tsquery
+-- it will return the same as using LIKE and % at the beginning and the end
+-- Select the title and description
+SELECT title, description
+FROM film
+-- Convert the title to a tsvector and match it against the tsquery 
+WHERE to_tsvector(title) @@ to_tsquery('elf');
+
+
+-- User-defined data types
+/*ENUM or enumerated data types are great options to use in your database when you have a column where you want to store a fixed list of values that rarely change. Examples of when it would be appropriate to use an ENUM include days of the week and states or provinces in a country.
+
+Another example can be the directions on a compass (i.e., north, south, east and west.) In this exercise, you are going to create a new ENUM data type called compass_position.
+*/
+-- Create a new ENUM data type called compass_position
+-- Create an enumerated data type, compass_position
+CREATE TYPE compass_position AS ENUM (
+  	-- Use the four cardinal directions
+  	'North', 
+  	'South',
+  	'East', 
+  	'West'
+);
+-- Confirm the new data type is in the pg_type system table
+SELECT *
+FROM pg_type
+WHERE typname='compass_position';
+
+
+-- Select the column name, data type and udt name columns
+SELECT column_name, data_type, udt_name
+FROM INFORMATION_SCHEMA.COLUMNS 
+-- Filter by the rating column in the film table
+WHERE table_name ='film' AND column_name='rating';
+
+
+
+-- Select all columns from the pg_type table where the type name is equal to mpaa_rating.
+SELECT *
+FROM pg_type 
+WHERE typname='mpaa_rating'
+
+
+-- build a query step-by-step that can be used to produce a report to determine which film title is currently held by which customer using the inventory_held_by_customer() function.
+-- Select the film title and inventory ids
+SELECT 
+	f.title, 
+    i.inventory_id,
+    -- Determine whether the inventory is held by a customer
+    inventory_held_by_customer(i.inventory_id) as held_by_cust
+FROM film as f 
+	INNER JOIN inventory AS i ON f.film_id=i.film_id 
+WHERE
+	-- Only include results where the held_by_cust is not null
+    inventory_held_by_customer(i.inventory_id) is NOT NULL
