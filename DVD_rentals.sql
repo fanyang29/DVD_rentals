@@ -410,3 +410,70 @@ FROM film as f
 WHERE
 	-- Only include results where the held_by_cust is not null
     inventory_held_by_customer(i.inventory_id) is NOT NULL
+
+
+
+
+-- EXTENSION
+/*
+As you have previously learned, most PostgreSQL distributions come pre-bundled with many useful extensions to help extend the native features of your database. 
+You will be working with fuzzystrmatch and pg_trgm in upcoming exercises but before you can practice using the capabilities of these extensions you will need to first make sure they are enabled in our database. 
+In this exercise you will enable the pg_trgm extension and confirm that the fuzzystrmatch extension, which was enabled in the video, is still enabled by querying the pg_extension system table.
+*/
+
+-- Enable the pg_trgm extension
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+-- Select all rows extensions
+SELECT extname 
+FROM pg_extension;
+
+
+
+--Measuring similarity between two strings
+/*Now that you have enabled the fuzzystrmatch and pg_trgm extensions you can begin to explore their capabilities. 
+First, we will measure the similarity between the title and description from the film table of the Sakila database.
+*/
+-- Select the title and description columns
+SELECT 
+  title, 
+  description, 
+  -- Calculate the similarity
+  similarity(title, description)
+FROM 
+  film
+
+
+
+-- levenshtein distance
+/*
+Now let's take a closer look at how we can use the levenshtein function to match strings against text data. If you recall, the levenshtein distance represents the number of edits required to convert one string to another string being compared.
+
+In a search application or when performing data analysis on any data that contains manual user input, you will always want to account for typos or incorrect spellings. The levenshtein function provides a great method for performing this task. In this exercise, we will perform a query against the film table using a search string with a misspelling and use the results from levenshtein to determine a match. Let's check it out.
+*/
+-- Select the title and description columns
+SELECT  
+  title, 
+  description, 
+  -- Calculate the levenshtein distance
+  levenshtein(title, 'JET NEIGHBOR') AS distance
+FROM 
+  film
+ORDER BY 3
+
+
+/*
+First, you need to create a tsvector from the description column in the film table. You will match against a tsquery to determine if the phrase "Astounding Drama" leads to more rentals per month. Next, create a new column using the similarity function to rank the film descriptions based on this phrase.*/
+
+
+SELECT 
+  title, 
+  description, 
+  -- Calculate the similarity
+  similarity(description, 'Astounding Drama')
+FROM 
+  film 
+WHERE 
+  to_tsvector(description) @@ 
+  to_tsquery('Astounding & Drama') 
+ORDER BY 
+	similarity(description, 'Astounding Drama')DESC;
