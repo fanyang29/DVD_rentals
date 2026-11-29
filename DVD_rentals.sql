@@ -477,3 +477,27 @@ WHERE
   to_tsquery('Astounding & Drama') 
 ORDER BY 
 	similarity(description, 'Astounding Drama')DESC;
+
+
+
+
+-- OATP and OLTP
+/*OLTP (Online Transaction Processing) and OLAP (Online Analytical Processing) are two different types of database systems that serve different purposes.
+ OLTP systems are designed for managing transactional data( those need frequent updates), 
+ while OLAP systems are designed for analyzing large volumes of data (need a data warehouse). 
+*/
+
+
+-- Data storage and retrieval
+/*1.structured data: follows a schema, defined data types& relationship 
+2.unstructured data: no predefined schema, no defined data types& relationship
+3.semi-structured data: has some structure but not as rigid as structured data, may have defined data types& relationship
+
+Stroring data beyond traditional databases:
+1.traditional databases: for storing real-time relational structured data->OLTP, relational databases, SQL-based, structured data
+2.data warehouses: for storing historical structured data->OLAP, relational databases, SQL-based, structured data
+3.data lakes: big data for storing raw unstructured and semi-structured data->OLAP, non-relational databases, NoSQL-based, unstructured and semi-structured data
+
+
+ETL (Extract, Transform, Load) process: used to move data from source systems to a data warehouse or data lake. It involves extracting data from source systems, transforming it into a format suitable for analysis, and loading it into the target system.
+ELT (Extract, Load, Transform) process: used to move data from source systems to a data warehouse or data lake. It involves extracting data from source systems, loading it into the target system, and transforming it into a format suitable for analysis.
