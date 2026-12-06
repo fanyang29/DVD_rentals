@@ -666,3 +666,89 @@ drop column manufacturer,
 drop column type_car,
 drop column condition,
 drop column color;
+
+
+
+--In these Pitchfork reviews, we're particularly interested in high-scoring reviews and if there's a common thread between the works that get high scores. In this exercise, you'll make a view to help with this analysis so that we don't have to type out the same query often to get these high-scoring reviews.
+-- Create a view for reviews with a score above 9
+CREATE VIEW high_scores AS
+SELECT * FROM REVIEWS
+WHERE score > 9;
+
+-- Count the number of self-released works in high_scores
+SELECT COUNT(*) FROM high_scores
+INNER JOIN labels ON labels.reviewid = high_scores.reviewid
+WHERE label = 'self-released';
+
+
+
+--Creating a view from other views
+/*Views can be created from queries that include other views. 
+This is useful when you have a complex schema, potentially due to normalization, because it helps reduce the JOINS needed. 
+The biggest concern is keeping track of dependencies, specifically how any modifying or dropping of a view may affect other views.
+
+In the next few exercises, we'll continue using the Pitchfork reviews data. 
+There are two views of interest in this exercise. 
+top_15_2017 holds the top 15 highest scored reviews published in 2017 with columns reviewid,title, and score. 
+artist_title returns a list of all reviewed titles and their respective artists with columns reviewid, title, and artist. 
+From these views, we want to create a new view that gets the highest scoring artists of 2017.*/
+
+-- Create a view with the top artists in 2017
+CREATE VIEW top_artists_2017 AS
+-- with only one column holding the artist field
+SELECT artist_title.artist FROM artist_title
+INNER JOIN top_15_2017
+ON top_15_2017.reviewid = artist_title.reviewid;
+
+-- Output the new view
+SELECT * FROM top_artists_2017;
+
+DROP VIEW top_15_2017 CASCADE;  -- drop both top_15_2017 and top_artists_2017
+
+
+--control for access to a view
+-- Revoke everyone's update and insert privileges
+REVOKE UPDATE, INSERT ON long_reviews FROM PUBLIC; 
+
+-- Grant the editor update and insert privileges 
+GRANT UPDATE, INSERT ON long_reviews TO editor; 
+
+
+-- Redefining a view
+-- Unlike inserting and updating, redefining a view doesn't mean modifying the actual data a view holds. 
+-- Rather, it means modifying the underlying query that makes the view. In the last video, we learned of two ways to redefine a view: (1) CREATE OR REPLACE and (2) DROP then CREATE. CREATE OR REPLACE can only be used under certain conditions.
+
+-- The artist_title view needs to be appended to include a column for the label field from the labels table.
+
+/*
+Use CREATE OR REPLACE to redefine the artist_title view.
+Respecting artist_title's original columns of reviewid, title, and artist, add a label column from the labels table.
+Join the labels table using the reviewid field.
+*/
+-- Redefine the artist_title view to have a label column
+CREATE OR REPLACE VIEW artist_title AS
+SELECT reviews.reviewid, reviews.title, artists.artist, labels.label
+FROM reviews
+INNER JOIN artists
+ON artists.reviewid = reviews.reviewid
+INNER JOIN labels
+ON labels.reviewid = reviews.reviewid;
+
+SELECT * FROM artist_title;
+
+
+
+--Materialized views: not often change, can be refreshed periodically, can be indexed, and can be used to improve query performance.
+-- Create a materialized view called genre_count 
+CREATE MATERIALIZED VIEW genre_count AS
+SELECT genre, COUNT(*) 
+FROM genres
+GROUP BY genre;
+
+INSERT INTO genres
+VALUES (50000, 'classical');
+
+-- Refresh genre_count
+REFRESH MATERIALIZED VIEW genre_count;
+
+SELECT * FROM genre_count;
