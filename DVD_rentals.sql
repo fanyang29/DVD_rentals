@@ -752,3 +752,103 @@ VALUES (50000, 'classical');
 REFRESH MATERIALIZED VIEW genre_count;
 
 SELECT * FROM genre_count;
+
+
+
+
+--Create a role
+-- Create a data scientist role
+CREATE ROLE data_scientist;
+
+
+-- Create a role for Marta Create a role called marta that has one attribute: the ability to login (LOGIN).
+CREATE  ROLE marta LOGIN;
+
+--Create a role called admin with the ability to create databases (CREATEDB) and to create roles (CREATEROLE).
+-- Create an admin role
+CREATE ROLE admin WITH CREATEDB CREATEROLE;
+
+-- GRANT privileges and ALTER attributes
+-- Once roles are created, you grant them specific access control privileges on objects, like tables and views. Common privileges being SELECT, INSERT, UPDATE, etc.
+--Imagine you're a cofounder of that startup and you want all of your data scientists to be able to update and insert data in the long_reviews view. In this exercise, you will enable those soon-to-be-hired data scientists by granting their role (data_scientist) those privileges. Also, you'll give Marta's role a password.
+-- Grant data_scientist update and insert privileges
+GRANT UPDATE, INSERT ON long_reviews TO data_scientist;
+
+-- Give Marta's role a password
+ALTER ROLE marta WITH PASSWORD 's3cur3p@ssw0rd';
+
+
+-- Add a user role to a group role
+-- There are two types of roles: user roles and group roles. By assigning a user role to a group role, a database administrator can add complicated levels of access to their databases with one simple command.
+-- For your startup, your search for data scientist hires is taking longer than expected. Fortunately, it turns out that Marta, your recent hire, has previous data science experience and she's willing to chip in the interim. In this exercise, you'll add Marta's user role to the data scientist group role. You'll then remove her after you complete your hiring process.
+
+-- Add Marta's user role to the data scientist group role.
+-- Celebrate! You hired multiple data scientists.
+-- Remove Marta's user role from the data scientist group role
+-- Add Marta to the data scientist group
+GRANT data_scientist TO marta ;
+
+-- Celebrate! You hired data scientists.
+
+-- Remove Marta from the data scientist group
+REVOKE data_scientist FROM marta;
+
+
+--Creating vertical partitions
+
+--In this exercise and the next one, you'll be working with the example database called pagila. It's a database that is often used to showcase PostgreSQL features. The database contains several tables. We'll be working with the film table. In this exercise, we'll use the following columns:
+-- Create a new table called film_descriptions
+CREATE TABLE film_descriptions (
+    film_id INT,
+    long_description TEXT
+);
+
+-- Copy the descriptions from the film table
+INSERT INTO film_descriptions
+SELECT film_id, long_description FROM film;
+
+-- Drop the descriptions from the original table
+ALTER TABLE film DROP COLUMN long_description;
+
+-- Join to view the original table
+SELECT * FROM film_descriptions 
+JOIN film USING(film_id);
+
+
+
+--Creating horizontal partitions
+-- In this exercise, however, you'll be using a list partition instead of a range partition. For list partitions, you form partitions by checking whether the partition key is in a list of values or not.
+/*
+To do this, we partition by LIST instead of RANGE. When creating the partitions, you should check if the values are IN a list of values.
+
+We'll be using the following columns in this exercise:
+
+film_id: the unique identifier of the film
+title: the title of the film
+release_year: the year it's released*/
+
+
+-- Create a new table called film_partitioned
+CREATE TABLE film_partitioned (
+  film_id INT,
+  title TEXT NOT NULL,
+  release_year TEXT
+)
+PARTITION BY LIST (release_year);
+
+-- Create the partitions for 2019, 2018, and 2017
+CREATE TABLE film_2019
+	PARTITION OF film_partitioned FOR VALUES IN ('2019');
+
+CREATE TABLE film_2018
+	PARTITION OF film_partitioned FOR VALUES IN ('2018');
+
+CREATE TABLE film_2017
+	PARTITION OF film_partitioned FOR VALUES IN ('2017');
+
+-- Insert the data into film_partitioned
+INSERT INTO film_partitioned
+SELECT film_id, title, release_year FROM film;
+
+-- View film_partitioned
+SELECT * FROM film_partitioned;
